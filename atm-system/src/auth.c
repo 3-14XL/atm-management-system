@@ -1,59 +1,70 @@
 #include <termios.h>
+#include <unistd.h>
 #include "header.h"
 
-char *USERS = "./data/users.txt";
+static const char *USERS = "./data/users.txt";
 
-void loginMenu(char a[50], char pass[50])
+void loginMenu(char name[50], char pass[50])
 {
-    struct termios oflags, nflags;
-
+    struct termios old_flags, new_flags;
+    int has_terminal = isatty(fileno(stdin));
     system("clear");
-    printf("\n\n\n\t\t\t\t   Bank Management System\n\t\t\t\t\t User Login:");
-    scanf("%s", a);
-
-    // disabling echo
-    tcgetattr(fileno(stdin), &oflags);
-    nflags = oflags;
-    nflags.c_lflag &= ~ECHO;
-    nflags.c_lflag |= ECHONL;
-
-    if (tcsetattr(fileno(stdin), TCSANOW, &nflags) != 0)
-    {
-        perror("tcsetattr");
-        return exit(1);
+    printf("\n\n\t\t======= ATM =======\n\nUsername: ");
+    if (scanf("%49s", name) != 1) exit(EXIT_FAILURE);
+    if (has_terminal && tcgetattr(fileno(stdin), &old_flags) == 0) {
+        new_flags = old_flags;
+        new_flags.c_lflag &= (tcflag_t)~ECHO;
+        new_flags.c_lflag |= ECHONL;
+        tcsetattr(fileno(stdin), TCSANOW, &new_flags);
     }
-    printf("\n\n\n\n\n\t\t\t\tEnter the password to login:");
-    scanf("%s", pass);
+    printf("Password: ");
+    if (scanf("%49s", pass) != 1) exit(EXIT_FAILURE);
+    if (has_terminal) tcsetattr(fileno(stdin), TCSANOW, &old_flags);
+}
 
-    // restore terminal
-    if (tcsetattr(fileno(stdin), TCSANOW, &oflags) != 0)
-    {
-        perror("tcsetattr");
-        return exit(1);
+int authenticateUser(struct User *u)
+{
+    FILE *fp = fopen(USERS, "r");
+    struct User candidate;
+    if (!fp) { perror("Unable to open users file"); return 0; }
+    while (fscanf(fp, "%d %49s %49s", &candidate.id, candidate.name,
+                  candidate.password) == 3)
+        if (strcmp(candidate.name, u->name) == 0 && strcmp(candidate.password, u->password) == 0) {
+            *u = candidate; fclose(fp); return 1;
+        }
+    fclose(fp);
+    return 0;
+}
+
+int registerUser(struct User *u)
+{
+    FILE *fp = fopen(USERS, "a+");
+    struct User candidate;
+    int max_id = -1;
+    if (!fp) { perror("Unable to open users file"); return 0; }
+    printf("Choose a username: ");
+    if (scanf("%49s", u->name) != 1) { fclose(fp); return 0; }
+    printf("Choose a password: ");
+    if (scanf("%49s", u->password) != 1) { fclose(fp); return 0; }
+    rewind(fp);
+    while (fscanf(fp, "%d %49s %49s", &candidate.id, candidate.name, candidate.password) == 3) {
+        if (candidate.id > max_id) max_id = candidate.id;
+        if (strcmp(candidate.name, u->name) == 0) { fclose(fp); printf("That username is already in use.\n"); return 0; }
     }
-};
+    u->id = max_id + 1;
+    fprintf(fp, "%d %s %s\n", u->id, u->name, u->password);
+    fclose(fp);
+    return 1;
+}
 
 const char *getPassword(struct User u)
 {
-    FILE *fp;
-    struct User userChecker;
-
-    if ((fp = fopen("./data/users.txt", "r")) == NULL)
-    {
-        printf("Error! opening file");
-        exit(1);
-    }
-
-    while (fscanf(fp, "%s %s", userChecker.name, userChecker.password) != EOF)
-    {
-        if (strcmp(userChecker.name, u.name) == 0)
-        {
-            fclose(fp);
-            char *buff = userChecker.password;
-            return buff;
-        }
-    }
-
+    static char password[50];
+    FILE *fp = fopen(USERS, "r");
+    struct User candidate;
+    if (!fp) return "";
+    while (fscanf(fp, "%d %49s %49s", &candidate.id, candidate.name, candidate.password) == 3)
+        if (strcmp(candidate.name, u.name) == 0) { strcpy(password, candidate.password); fclose(fp); return password; }
     fclose(fp);
-    return "no user found";
+    return "";
 }

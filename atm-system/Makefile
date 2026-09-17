@@ -1,16 +1,13 @@
+CC ?= cc
+CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic
 objects = src/main.o src/system.o src/auth.o
 
-atm : $(objects)
-	cc -o atm $(objects)
+atm: $(objects)
+	$(CC) $(CFLAGS) -o $@ $(objects)
 
-main.o : src/header.h
-kbd.o : src/header.h
-command.o : src/header.h
-display.o : src/header.h
-insert.o : src/header.h
-search.o : src/header.h
-files.o : src/header.h
-utils.o : src/header.h
+$(objects): src/header.h
 
-clean :
-	rm -f $(objects)
+.PHONY: clean
+
+clean:
+	rm -f $(objects) atm
