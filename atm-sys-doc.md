@@ -724,25 +724,25 @@ It tells make how to build the ATM program.
 ## How it was fixed
 
 **1. Account saving did not compile: Repaired the compile-breaking account save logic**
-    **Issue:** In atm-system/src/system.c, saveAccountToFile used pointer syntax on normal structs (r->id), took addresses of values passed to fprintf, and missed a comma.
-    **Fix:** Replaced it with a correct record writer that serializes IDs, owner, date, balance, and account type consistently.
+   **Issue:** In atm-system/src/system.c, saveAccountToFile used pointer syntax on normal structs (r->id), took addresses of values passed to fprintf, and missed a comma.
+   **Fix:** Replaced it with a correct record writer that serializes IDs, owner, date, balance, and account type consistently.
 
 **2. Most ATM menu choices were placeholders: Added registration, account update/details, transactions, removal, and ownership transfer.**
-    **Issue:** Options 2, 3, 5, 6, and 7 in atm-system/src/main.c had no implementation.
-    **Fix:**  Added account update, single-account details, deposits/withdrawals, deletion, and ownership transfer in atm-system/src/system.c.
+   **Issue:** Options 2, 3, 5, 6, and 7 in atm-system/src/main.c had no implementation.
+   **Fix:**  Added account update, single-account details, deposits/withdrawals, deletion, and ownership transfer in atm-system/src/system.c.
 
 **3. Authentication was unreliable: Fixed login validation and unsafe password-return behavior.**
-    **Issue:** getPassword() returned a pointer to a local stack buffer, which became invalid after the function returned. Login also never loaded the authenticated user’s numeric ID.
-    **Fix:** Added authenticateUser(), which validates both username and password, then copies the complete stored user record into the active session. getPassword() now uses safe persistent storage for compatibility.
+   **Issue:** getPassword() returned a pointer to a local stack buffer, which became invalid after the function returned. Login also never loaded the authenticated user’s numeric ID.
+   **Fix:** Added authenticateUser(), which validates both username and password, then copies the complete stored user record into the active session. getPassword() now uses safe persistent storage for compatibility.
 
 **4. Unsafe input and incomplete file handling: Added safer bounded input parsing and account/file error handling.**
-    **Issue:** Several %s reads had no maximum length, risking buffer overflow; records-file opens were not always checked; malformed input could leave the program in a bad state.
-    **Fix:** Added field-width limits such as %49s/%99s, validates transaction amounts and insufficient funds, and checks file-open failures before operating on data.
+   **Issue:** Several %s reads had no maximum length, risking buffer overflow; records-file opens were not always checked; malformed input could leave the program in a bad state.
+   **Fix:** Added field-width limits such as %49s/%99s, validates transaction amounts and insufficient funds, and checks file-open failures before operating on data.
 
 **5. Build setup was incomplete: Improved Makefile warnings and clean target.**
-    **Issue:** The atm-system/Makefile had irrelevant dependency targets, no warning flags, and clean left the executable behind.
-    **Fix:** Added standard C/warning flags, made all object files depend on the shared header, and made clean remove both object files and atm.
+   **Issue:** The atm-system/Makefile had irrelevant dependency targets, no warning flags, and clean left the executable behind.
+   **Fix:** Added standard C/warning flags, made all object files depend on the shared header, and made clean remove both object files and atm.
 
 **6. Documentation no longer described the actual project state: Updated README.**
-    **Issue:** The old documentation said key features were missing and that the project did not compile.
-    **Fix:** Updated README.md with current build/run instructions, supported features, and the important warning that plain-text file credentials make this unsuitable for real banking use.
+   **Issue:** The old documentation said key features were missing and that the project did not compile.
+   **Fix:** Updated README.md with current build/run instructions, supported features, and the important warning that plain-text file credentials make this unsuitable for real banking use.
